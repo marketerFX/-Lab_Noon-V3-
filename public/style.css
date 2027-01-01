@@ -140,6 +140,7 @@ legend b { flex:none; min-width:1.4em; font-weight:700; color:var(--c-link-on-li
 .face { width:32px; height:32px; stroke:none; }
 .skin { fill:#FFC93C; }
 .ink { fill:#4A2C00; }
+.tear { fill:#2F8FE0; }
 .line { fill:none; stroke:#4A2C00; stroke-width:2; }
 @media (hover:hover) { .opts label:hover { background:var(--c-neutral); border-color:var(--c-link-on-light); } }
 .opts label:has(:checked) { background:var(--c-link-on-light); border-color:var(--c-link-on-light); color:#FFFFFF; font-weight:600; }
