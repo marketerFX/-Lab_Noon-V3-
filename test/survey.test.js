@@ -102,6 +102,24 @@ test('อัปเกรดแท็บสรุปผลเดิมให้�
   rows[2][1] = 'รอบที่ 2 (เม.ย.-ก.ย.)';
   await loadSurvey(db.api);
   assert.equal(rows[2][1], 'รอบที่ 2 (เม.ย.-ก.ย.)');
+  // ชีตที่มีสูตรรุ่นก่อน ได้สูตรใหม่โดยคงรอบที่เลือกไว้
+  rows[2][2] = 'เลือกรอบที่ต้องการดูในช่องสีเหลือง';
+  rows[4][6] = '=สูตรเก่า';
+  await loadSurvey(db.api);
+  assert.equal(JSON.stringify(rows), upgraded.replace('"ทั้งปี"', '"รอบที่ 2 (เม.ย.-ก.ย.)"'));
+
+  // ข้อความที่ผู้ใช้พิมพ์เองในแท็บที่แยกรอบแล้วต้องไม่ถูกทับ
+  for (const [r, c, hint] of [[4, 7, 'เลือกรอบที่ต้องการดูในช่องสีเหลือง'], [2, 7, 'เลือกรอบที่ต้องการดูในช่องสีเหลือง'], [2, 2, 'บันทึกของฉัน']]) {
+    const before = rows[r][c];
+    const hintBefore = rows[2][2];
+    rows[2][2] = hint;
+    rows[r][c] = '#บันทึกของฉัน';
+    const untouched = JSON.stringify(rows);
+    await loadSurvey(db.api);
+    assert.equal(JSON.stringify(rows), untouched);
+    rows[r][c] = before;
+    rows[2][2] = hintBefore;
+  }
 
   old();
   rows[4][7] = 'บันทึกของฉัน';
@@ -113,4 +131,14 @@ test('อัปเกรดแท็บสรุปผลเดิมให้�
   old();
   const broken = (path, data) => { if (data) throw new Error('quota'); return db.api(path); };
   assert.equal((await loadSurvey(broken)).groups.length, 3);
+});
+
+test('ส่งรหัสเดียวกันพร้อมกันได้แถวเดียว และไม่รับคะแนนผิดชนิด', async () => {
+  const db = fakeSheets();
+  const survey = await loadSurvey(db.api);
+  const payload = (v) => ({ id: 'same-response-id-01', group: 3, answers: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, v])) });
+  for (const bad of [true, [3], '', null, 6]) await assert.rejects(saveResponse(db.api, survey, payload(bad)), /กรุณาตอบข้อ 1/);
+  await Promise.all([saveResponse(db.api, survey, payload('4')), saveResponse(db.api, survey, payload('4'))]);
+  await saveResponse(db.api, survey, payload('4'));
+  assert.equal(db.rows('คำตอบ_กลุ่ม3').length, 2);
 });

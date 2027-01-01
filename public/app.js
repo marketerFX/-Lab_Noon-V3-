@@ -96,15 +96,25 @@ function renderForm() {
     app.querySelectorAll('.steps i').forEach(function (step, i) { step.classList.toggle('done', i < n); });
     app.querySelector('.count').textContent = 'ตอบแล้ว ' + n + ' จาก ' + qs.length + ' ข้อ';
   }
-  function failed(message) {
+  // ล็อกคำตอบระหว่างส่ง และเมื่อไม่แน่ใจว่าถึงระบบแล้วหรือยัง ผู้ตอบจึงไม่แก้ค่าที่จะไม่ถูกบันทึก
+  function lock(on) {
+    form.querySelectorAll('fieldset').forEach(function (f) { f.disabled = on; });
+  }
+  var maybeSaved = false; // เคยส่งแล้วไม่รู้ผล รหัสนี้อาจถูกบันทึกแล้ว จึงไม่ปลดล็อกอีก
+  function failed(message, unsure) {
+    maybeSaved = maybeSaved || unsure;
+    if (maybeSaved) message += ' คำตอบของท่านยังอยู่ครบ แต่แก้ไขไม่ได้แล้ว เพราะระบบอาจได้รับคำตอบชุดนี้ไปแล้ว';
+    lock(maybeSaved);
     button.disabled = false;
     button.removeAttribute('aria-busy');
     button.innerHTML = SEND;
     error.textContent = message;
+    button.focus({ preventScroll: true });
   }
   form.addEventListener('change', function (e) {
     var box = e.target.closest('fieldset');
     if (box) box.classList.remove('missing');
+    error.textContent = '';
     update();
   });
   form.addEventListener('submit', function (e) {
@@ -120,17 +130,21 @@ function renderForm() {
       return;
     }
     error.textContent = '';
+    var comment = form.querySelector('textarea').value;
+    lock(true);
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     button.innerHTML = 'กำลังส่ง <span class="spinner"></span>';
     fetch('/api/survey', {
       method: 'POST',
+      signal: AbortSignal.timeout && AbortSignal.timeout(30000),
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id: id, group: DATA.group.id, answers: a, comment: form.querySelector('textarea').value })
+      body: JSON.stringify({ id: id, group: DATA.group.id, answers: a, comment: comment })
     })
-      .then(function (r) { return r.json(); })
-      .then(function (r) { if (r.ok) renderThanks(); else failed(r.message); })
-      .catch(function () { failed('ส่งไม่สำเร็จ คำตอบของท่านยังอยู่ในหน้านี้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง'); });
+      .then(function (res) {
+        return res.json().then(function (r) { if (r.ok) renderThanks(); else failed(r.message, res.status >= 500); });
+      })
+      .catch(function () { failed('ส่งไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง', true); });
   });
   update();
 }

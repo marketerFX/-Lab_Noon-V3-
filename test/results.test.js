@@ -41,6 +41,13 @@ test('สรุปผลตามปี กลุ่ม ข้อ และข�
   assert.deepEqual(first.history.slice(0, 2).map((h) => [h.period, h.year, ...h.groups.map((g) => g.people)]), [[2, 2569, 0, 1, 0], [1, 2569, 2, 0, 0]]);
   assert.equal(first.wrongYear, 0);
   assert.equal((await loadResults(db.api, survey, 2568)).wrongYear, 1);
+
+  // แถวที่พิมพ์เองไม่มีวันที่ นับเฉพาะทั้งปีและเตือนทุกมุมมอง ส่วนข้อเสนอแนะที่ระบุว่าทดสอบนับเป็นข้อมูลทดสอบ
+  db.rows('คำตอบ_กลุ่ม2')[1][0] = '5/6/2026';
+  db.rows('คำตอบ_กลุ่ม1')[1][13] = '[ข้อมูลทดสอบ] ดี';
+  const views = await Promise.all([0, 1, 2].map((p) => loadResults(db.api, survey, 2569, p)));
+  assert.deepEqual(views.map((v) => [v.total.people, v.undated, v.wrongYear]), [[3, 1, 0], [2, 1, 0], [0, 1, 0]]);
+  assert.equal(views[1].testRows, 1);
 });
 
 test('ยังไม่มีคำตอบเลยไม่ทำให้พัง', async () => {

@@ -12,6 +12,7 @@ function method() {
   '<ol><li><b>ให้คะแนนคำตอบ</b> มากที่สุด = 5, มาก = 4, ปานกลาง = 3, น้อย = 2, น้อยที่สุด = 1 ส่วน "ไม่เกี่ยวข้อง" ไม่นำมาคิด</li>' +
   '<li><b>ค่าเฉลี่ย</b> = ผลรวมคะแนน ÷ จำนวนคำตอบที่ให้คะแนน</li>' +
   '<li><b>ร้อยละ</b> = ค่าเฉลี่ย ÷ 5 x 100 (5 คะแนน = 100% และ 1 คะแนน = 20%)</li>' +
+  '<li><b>การปัดเศษ</b> ร้อยละคิดจากค่าเฉลี่ยก่อนปัดทศนิยม จึงอาจต่างจากการคิดด้วยเลขที่แสดงไม่เกิน 0.1 ส่วนระดับใช้ค่าเฉลี่ยที่ปัดเป็น 2 ตำแหน่ง</li>' +
   '<li><b>ค่าเฉลี่ยของกลุ่มและค่าเฉลี่ยรวม</b> ใช้คะแนนทุกข้อของทุกคนรวมกัน แล้วหารด้วยจำนวนคำตอบทั้งหมด</li>' +
   '<li><b>รอบประเมิน</b> แบ่งตามวันที่ตอบ รอบที่ 1 ตุลาคม - มีนาคม และรอบที่ 2 เมษายน - กันยายน</li></ol>' +
   '<h3>เกณฑ์แปลผล</h3>' + table(['ระดับ', 'ค่าเฉลี่ย', 'คิดเป็นร้อยละ'], [
@@ -23,8 +24,13 @@ function method() {
   '<dt>ร้อยละ</dt><dd>4.00 ÷ 5 x 100 = 80.0%</dd><dt>แสดงผลเป็น</dt><dd><b>4.00 (80.0%)</b> ระดับมาก</dd></dl></section>';
 }
 
-function fixed(v) { return v === null ? '-' : v.toFixed(2); }
-function share(part, whole) { return whole ? (part / whole * 100).toFixed(1) + '%' : '-'; }
+/** ปัดครึ่งขึ้นแบบเดียวกับชีต (toFixed อย่างเดียวจะแสดง 4.175 เป็น 4.17) */
+function decimals(v, digits) {
+  var scale = Math.pow(10, digits);
+  return (Math.round(Number((v * scale).toPrecision(12))) / scale).toFixed(digits);
+}
+function fixed(v) { return v === null ? '-' : decimals(v, 2); }
+function share(part, whole) { return whole ? decimals(part / whole * 100, 1) + '%' : '-'; }
 function percent(mean) { return mean === null ? '-' : share(mean, 5); }
 /** ค่าเฉลี่ยพร้อมร้อยละเทียบ 5 คะแนน เช่น 4.17 (83.4%) */
 function score(mean) { return mean === null ? '-' : fixed(mean) + ' (' + percent(mean) + ')'; }
@@ -46,7 +52,8 @@ function renderResults() {
     }).join('') + '</select></label><label>รอบประเมิน<select id="result-period">' + [1, 2, 0].map(function (p) {
       return '<option value="' + p + '"' + (p === r.period ? ' selected' : '') + '>' + roundName(r.year, p) + '</option>';
     }).join('') + '</select></label><button class="btn btn-dark" type="button" id="refresh">โหลดข้อมูลล่าสุด</button></div><p class="error" role="alert"></p>' +
-    (r.testRows ? '<p class="warning"><b>มีข้อมูลทดสอบ ' + r.testRows + ' ชุดรวมอยู่ในผลนี้</b> ไม่ใช่คำตอบจริง ลบแถวที่รหัสคำตอบขึ้นต้นด้วย test-data- ใน Google Sheet ก่อนใช้ตัวเลข</p>' : '') +
+    (r.testRows ? '<p class="warning"><b>มีข้อมูลทดสอบ ' + r.testRows + ' ชุดรวมอยู่ในผลนี้</b> ไม่ใช่คำตอบจริง ก่อนใช้ตัวเลข ให้ลบแถวใน Google Sheet ที่ข้อเสนอแนะขึ้นต้นด้วย [ข้อมูลทดสอบ] หรือเขียนว่า ทดสอบระบบ ลบได้</p>' : '') +
+    (r.undated ? '<p class="warning"><b>มี ' + r.undated + ' ชุดในปีงบประมาณ ' + r.year + ' ที่ไม่มีวันที่ตอบ</b> จึงนับเฉพาะในผลทั้งปี แก้ได้ที่คอลัมน์ A ของแท็บคำตอบใน Google Sheet</p>' : '') +
     (r.wrongYear ? '<p class="warning"><b>มี ' + r.wrongYear + ' ชุดที่วันที่ตอบไม่อยู่ในปีงบประมาณ ' + r.year + '</b> ตรวจปีงบประมาณในแท็บตั้งค่า และคอลัมน์ปีใน Google Sheet</p>' : '') +
     '<div class="tiles"><div class="tile"><span>ผู้ตอบทั้งหมด</span><b>' + r.total.people.toLocaleString('th-TH') + '</b><span class="note">คน จากทุกกลุ่ม</span></div>' +
     '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + (r.total.mean === null ? '' : ' <small>(' + percent(r.total.mean) + ')</small>') + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level + ' ' : '') + 'เต็ม 5 คะแนน = 100%</span></div></div>' +
@@ -61,17 +68,24 @@ function renderResults() {
   var picker = document.getElementById('result-group');
   var yearPicker = document.getElementById('result-year');
   var periodPicker = document.getElementById('result-period');
-  function load() {
+  function load(e) {
+    var id = e.currentTarget.id;
     root.setAttribute('aria-busy', 'true');
     root.inert = true;
     call(null, '?year=' + yearPicker.value + '&period=' + periodPicker.value).then(function (data) {
       if (!root.isConnected) return;
-      if (data.ok) { DATA = data; renderResults(); return; }
+      if (data.ok) {
+        DATA = data;
+        renderResults();
+        document.getElementById(id).focus({ preventScroll: true });
+        return;
+      }
       root.removeAttribute('aria-busy');
       root.inert = false;
       yearPicker.value = r.year;
       periodPicker.value = r.period;
       root.querySelector('.error').textContent = data.message;
+      document.getElementById(id).focus({ preventScroll: true });
     });
   }
   yearPicker.onchange = periodPicker.onchange = document.getElementById('refresh').onclick = load;

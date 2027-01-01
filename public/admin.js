@@ -22,6 +22,9 @@ function bindTabs() {
     };
   });
 }
+function lockTabs(on) {
+  app.querySelectorAll('[data-tab]').forEach(function (b) { b.disabled = on; });
+}
 function show(tab) {
   hasChanges = function () { return false; };
   if (tab === 'settings') renderSettings(); else renderResults();
@@ -137,9 +140,11 @@ function renderSettings() {
     status.textContent = '';
     busy(button, 'กำลังบันทึก');
     form.inert = true;
+    lockTabs(true);
     call(c).then(function (r) {
       if (!r.ok) {
         form.inert = false;
+        lockTabs(false);
         busy(button);
         status.className = 'error';
         status.textContent = r.message;
