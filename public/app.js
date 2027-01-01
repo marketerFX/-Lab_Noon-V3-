@@ -30,13 +30,19 @@ function notice(title, text, button, onclick, mark) {
   app.querySelector('h1').focus({ preventScroll: true });
 }
 
+function questionCount() {
+  var counts = DATA.groups.map(function (g) { return g.fields.length + g.questions.length; });
+  var min = Math.min.apply(null, counts), max = Math.max.apply(null, counts);
+  return min === max ? max : min + '-' + max;
+}
+
 function renderHome() {
   app.innerHTML = '<section class="hero on-dark"><img class="media" src="/img/hero.webp" alt="" fetchpriority="high"><div class="wrap">' +
     '<p class="eyebrow">กลุ่มงานเทคนิคการแพทย์ (LAB) ปีงบประมาณ ' + DATA.year + '</p>' +
     '<h1>แบบสำรวจ<br><span class="accent nb">ความพึงพอใจ</span></h1>' +
     '<p class="lead">ประเมินการให้บริการของกลุ่มงานเทคนิคการแพทย์ โรงพยาบาลพานทอง เพื่อนำผลไปพัฒนาคุณภาพอย่างต่อเนื่อง</p>' +
     '<a class="btn btn-primary" href="#groups">เลือกกลุ่มของท่าน ' + icon('arrow', 'arrow') + '</a>' +
-    '<ul class="perks"><li>' + icon('list') + 'กลุ่มละ ' + Math.max.apply(null, DATA.groups.map(function (g) { return g.questions.length; })) + ' ข้อ</li><li>' +
+    '<ul class="perks"><li>' + icon('list') + 'กลุ่มละ ' + questionCount() + ' ข้อ</li><li>' +
     icon('shield') + 'ไม่เก็บชื่อผู้ตอบ</li><li>' + icon('phone') + 'ตอบบนมือถือได้</li></ul></div></section>' +
     '<section class="groups" id="groups"><div class="wrap"><h2>ท่านเป็นผู้ตอบกลุ่มใด</h2><ul class="card-grid">' +
     DATA.groups.map(function (g) {
@@ -52,17 +58,22 @@ function renderClosed() {
 
 function renderForm() {
   var id = newId();
-  var qs = DATA.questions;
+  var fields = DATA.group.fields.map(function (f) { return { no: f.key, label: f.label, options: f.options }; });
+  var qs = fields.concat(DATA.group.questions);
   app.innerHTML = pageHead('แบบสำรวจ<span class="nb">ความพึงพอใจ</span>ของผู้รับบริการ',
     'แบบสอบถามนี้เพื่อประเมินความพึงพอใจของผู้รับบริการที่มีต่อการให้บริการของกลุ่มงานเทคนิคการแพทย์ของโรงพยาบาลพานทอง และเพื่อนำผลการประเมินไปใช้พัฒนา/ปรับปรุง/แก้ไข ให้การบริการมีคุณภาพอย่างต่อเนื่องต่อไป<br>แบบสอบถามนี้ไม่เก็บชื่อผู้ตอบ', DATA.group) +
     '<div class="progress"><div class="column"><div class="steps" aria-hidden="true">' + qs.map(function () { return '<i></i>'; }).join('') +
     '</div><span class="count" aria-live="polite"></span></div></div>' +
-    '<form class="survey column" novalidate><p>โปรดเลือกระดับความพึงพอใจที่ตรงกับความคิดเห็นของท่าน</p>' +
-    qs.map(function (q) {
+    '<form class="survey column" novalidate>' +
+    (fields.length ? '<h2 class="section">ข้อมูลผู้ตอบ</h2>' + fields.map(function (f) {
+      return question(f.no, '<span>' + esc(f.label) + '</span>', f.options.map(function (o) { return option(f.no, esc(o), esc(o), ''); }).join(''),
+        f.options.length === 2 ? 'two' : 'three');
+    }).join('') : '') +
+    '<h2 class="section">โปรดเลือกระดับความพึงพอใจที่ตรงกับความคิดเห็นของท่าน</h2>' +
+    DATA.group.questions.map(function (q) {
       var opts = LEVELS.map(function (l) { return option(q.no, l[0], l[1], ''); }).join('');
       if (q.allowNa) opts += option(q.no, 'na', 'ไม่เกี่ยวข้องกับหน้าที่ของท่าน', 'na');
-      return '<fieldset id="q' + q.no + '"><legend><b>' + q.no + '.</b><span>' + esc(q.text) + '</span></legend><div class="opts">' + opts +
-        '</div><p class="hint">กรุณาเลือกคำตอบข้อนี้</p></fieldset>';
+      return question(q.no, '<b>' + q.no + '.</b><span>' + esc(q.text) + '</span>', opts, '');
     }).join('') +
     '<fieldset><legend><label for="comment">ข้อคิดเห็น/ข้อเสนอแนะ/ข้อควรปรับปรุงแก้ไข (ไม่บังคับ)</label></legend>' +
     '<textarea id="comment" maxlength="2000"></textarea></fieldset>' +
@@ -102,7 +113,7 @@ function renderForm() {
     var missing = qs.filter(function (q) { return !a[q.no]; });
     qs.forEach(function (q) { document.getElementById('q' + q.no).classList.toggle('missing', !a[q.no]); });
     if (missing.length) {
-      error.textContent = 'ยังไม่ได้ตอบข้อ ' + missing.map(function (q) { return q.no; }).join(', ');
+      error.textContent = 'ยังไม่ได้ตอบ ' + missing.map(function (q) { return q.label || 'ข้อ ' + q.no; }).join(', ');
       var first = document.getElementById('q' + missing[0].no);
       first.scrollIntoView({ block: 'start' });
       first.querySelector('input').focus({ preventScroll: true });
@@ -122,6 +133,10 @@ function renderForm() {
       .catch(function () { failed('ส่งไม่สำเร็จ คำตอบของท่านยังอยู่ในหน้านี้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง'); });
   });
   update();
+}
+function question(no, legend, opts, cls) {
+  return '<fieldset id="q' + no + '"><legend>' + legend + '</legend><div class="opts ' + cls + '">' + opts +
+    '</div><p class="hint">กรุณาเลือกคำตอบข้อนี้</p></fieldset>';
 }
 function option(no, value, label, cls) {
   return '<label class="' + cls + '"><input type="radio" name="a' + no + '" value="' + value + '"><span>' +
@@ -170,6 +185,6 @@ fetch('/api/survey')
     if (params.get('p') === 'links') renderLinks();
     else if (!DATA.group) renderHome();
     else if (!DATA.group.open) renderClosed();
-    else { DATA.questions = DATA.group.questions; renderForm(); }
+    else renderForm();
   })
   .catch(function () { renderError('โหลดแบบสอบถามไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'); });
