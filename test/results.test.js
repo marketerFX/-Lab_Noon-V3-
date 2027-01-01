@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { level, loadResults } from '../lib/results.js';
+import { loadSurvey, saveResponse } from '../lib/survey.js';
+import { fakeSheets } from './fake-sheets.js';
+
+const all = (v) => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, v]));
+
+test('สรุปผลตามปี กลุ่ม ข้อ และข้อมูลผู้ตอบ', async () => {
+  const db = fakeSheets();
+  const survey = await loadSurvey(db.api);
+  let n = 0;
+  const send = (group, answers, year = 2569, comment = '') => saveResponse(db.api, { ...survey, year },
+    { id: `response-id-${String(n++).padStart(6, '0')}`, group, answers, comment }, new Date('2026-01-01T17:00:00Z'));
+  await send(1, { ...all(5), gender: 'หญิง', age: '20-29 ปี', type: 'ผู้รับบริการ' }, 2569, 'ดี');
+  await send(1, { ...all(2), gender: 'ชาย', age: '20-29 ปี', type: 'ผู้รับบริการ' });
+  await send(2, { ...all(4), 8: 'na' });
+  await send(3, all(1), 2568);
+
+  const r = await loadResults(db.api, survey);
+  assert.deepEqual(r.years, [2569, 2568]);
+  assert.deepEqual(r.total, { people: 3, mean: (50 + 20 + 36) / 29, level: 'มาก' });
+  const [g1, g2, g3] = r.groups;
+  assert.deepEqual(g1.questions[0].counts, [1, 0, 0, 1, 0]);
+  assert.equal(g1.questions[0].mean, 3.5);
+  assert.equal(g1.questions[0].sd.toFixed(4), '2.1213');
+  assert.deepEqual(g1.fields[1].options[1], { name: '20-29 ปี', people: 2, mean: 3.5, level: 'มาก' });
+  assert.deepEqual(g1.comments, [{ at: Date.UTC(2026, 0, 2), text: 'ดี' }]);
+  assert.deepEqual([g2.questions[7].people, g2.questions[7].mean], [0, null]);
+  assert.equal(g3.people, 0);
+  assert.deepEqual((await loadResults(db.api, survey, 2568)).groups.map((g) => g.people), [0, 0, 1]);
+});
+
+test('ยังไม่มีคำตอบเลยไม่ทำให้พัง', async () => {
+  const db = fakeSheets();
+  const r = await loadResults(db.api, await loadSurvey(db.api));
+  assert.deepEqual(r.total, { people: 0, mean: null, level: '' });
+});
+
+test('เกณฑ์ระดับตรงกับแท็บสรุปผล', () => {
+  assert.deepEqual([4.205, 4.2, 3.41, 3.404, 2.61, 1.81, 1.8].map(level), ['มากที่สุด', 'มาก', 'มาก', 'ปานกลาง', 'ปานกลาง', 'น้อย', 'น้อยที่สุด']);
+});

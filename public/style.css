@@ -179,6 +179,55 @@ fieldset .note { padding-top:12px; }
 .savebar .error { margin:0; }
 @media (min-width:768px) { .questions summary, .question { padding-inline:28px; } }
 
+.tabs { display:flex; gap:8px; margin-top:24px; }
+.tabs button { min-height:44px; padding:8px 20px; border:1px solid rgb(255 255 255 / .4); border-radius:var(--r-md); background:transparent; font:500 1rem/1.3 var(--font-sans); color:#FFFFFF; cursor:pointer; }
+.tabs button:hover { background:rgb(255 255 255 / .1); }
+.tabs [aria-current] { background:#FFFFFF; border-color:#FFFFFF; color:var(--c-on-surface); }
+
+/* สรุปผล: สเกลสองขั้ว เขียวอมฟ้า = พอใจ แดง = ไม่พอใจ กลางเป็นเทา */
+.results { --s5:#0B6670; --s4:#57A5AB; --s3:#D3DAE0; --s2:#E58E7A; --s1:#AE3524; padding-block:28px 48px; transition:opacity var(--t-state); }
+.results[aria-busy=true] { opacity:.5; }
+.results .section { margin:36px 0 16px; }
+.filters { display:flex; flex-wrap:wrap; align-items:end; gap:12px 24px; margin-bottom:20px; }
+.filters label { display:grid; gap:4px; font-size:var(--fs-body-sm); font-weight:500; color:var(--c-on-surface); }
+.filters select { min-width:140px; min-height:48px; padding:8px 12px; border:1px solid var(--c-border-input); border-radius:var(--r-md); background:#FFFFFF; font:inherit; font-size:1rem; color:var(--c-on-surface); }
+.tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+.tile, .panel { padding:20px 16px; border-radius:var(--r-lg); background:#FFFFFF; }
+.tile:first-child { grid-column:1/-1; }
+.tile b { display:block; font-size:2rem; font-weight:600; line-height:1.3; color:var(--c-on-surface); }
+.tile:first-child b { font-size:3rem; line-height:1.2; }
+.panel { margin-bottom:12px; }
+.panel h3 { margin:0 0 12px; font-size:1rem; font-weight:600; color:var(--c-on-surface); }
+.meter { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 16px; padding-block:10px; color:var(--c-on-surface); }
+.meter + .meter { border-top:1px solid var(--c-neutral); }
+.meter .figures { text-align:right; font-variant-numeric:tabular-nums; }
+.meter small { font-size:var(--fs-body-sm); color:var(--c-on-surface-muted); }
+.track { grid-column:1/-1; height:8px; margin-top:4px; border-radius:4px; background:#DCEBED; }
+.track i { display:block; height:100%; border-radius:4px; background:var(--s5); }
+.legend { display:flex; flex-wrap:wrap; gap:4px 16px; margin-bottom:8px; font-size:var(--fs-body-sm); color:var(--c-on-surface); }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.legend i { width:12px; height:12px; border-radius:3px; }
+.split { grid-column:1/-1; display:flex; gap:2px; padding-block:10px; cursor:default; }
+.split i { height:10px; }
+.split i:first-child { border-radius:5px 0 0 5px; }
+.split i:last-child { border-radius:0 5px 5px 0; }
+.split i:only-child { border-radius:5px; }
+.split:hover i, .split:focus-visible i { filter:brightness(1.08); }
+.tip { position:absolute; z-index:10; min-width:200px; padding:12px 16px; border-radius:var(--r-md); background:var(--c-secondary); color:#FFFFFF; font-size:var(--fs-body-sm); line-height:1.6; pointer-events:none; }
+.tip div { display:flex; align-items:center; gap:8px; }
+.tip i { width:14px; height:3px; border-radius:2px; }
+.tip b { min-width:6.5em; }
+.scroll { overflow-x:auto; }
+.results table { width:100%; border-collapse:collapse; font-size:var(--fs-body-sm); line-height:1.5; color:var(--c-on-surface); font-variant-numeric:tabular-nums; }
+.results th, .results td { padding:8px 10px; border-bottom:1px solid var(--c-divider-on-light); text-align:right; white-space:nowrap; }
+.results th:first-child, .results td:first-child { text-align:left; }
+.results th { font-weight:600; }
+.results summary { min-height:44px; padding-block:10px; font-weight:500; color:var(--c-link-on-light); cursor:pointer; }
+.comments li { padding-block:12px; color:var(--c-on-surface); overflow-wrap:anywhere; white-space:pre-line; }
+.comments li + li { border-top:1px solid var(--c-neutral); }
+.comments time { display:block; font-size:var(--fs-body-sm); color:var(--c-on-surface-muted); }
+@media (min-width:768px) { .tiles { grid-template-columns:2fr 1fr 1fr; } .tile:first-child { grid-column:auto; } .tile, .panel { padding:24px 28px; } .tile { display:flex; flex-direction:column; justify-content:space-between; } }
+
 /* ข้อความเต็มหน้า: ส่งสำเร็จ ปิดรับ โหลดไม่ได้ */
 .notice { flex:1; display:grid; align-items:center; padding-block:56px; background:linear-gradient(90deg,var(--c-navy-900) 40%,var(--c-navy-700)); }
 .notice .lead { margin-top:16px; max-width:30em; }

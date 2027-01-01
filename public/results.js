@@ -1,0 +1,121 @@
+// แท็บสรุปผลของหน้าแอดมิน ใช้ esc, head, call, bindTabs และ DATA จาก admin.js
+var SCALE = [[5, 'มากที่สุด'], [4, 'มาก'], [3, 'ปานกลาง'], [2, 'น้อย'], [1, 'น้อยที่สุด']];
+var groupId;
+
+function fixed(v) { return v === null ? '-' : v.toFixed(2); }
+function share(part, whole) { return whole ? (part / whole * 100).toFixed(1) + '%' : '-'; }
+function percent(mean) { return mean === null ? '-' : share(mean, 5); }
+function table(head, rows) {
+  return '<div class="scroll" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>' + head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+}
+function meter(name, note, figure, ratio) {
+  return '<div class="meter"><span>' + esc(name) + ' <small>' + esc(note) + '</small></span><span class="figures">' + figure + '</span>' +
+    '<div class="track"><i style="width:' + ratio * 100 + '%"></i></div></div>';
+}
+
+function renderResults() {
+  var r = DATA.results;
+  app.innerHTML = head('สรุปผลการสำรวจ', 'คำนวณจากคำตอบใน Google Sheet ด้วยเกณฑ์เดียวกับแท็บสรุปผล', 'results') +
+    '<div class="results column"><div class="filters"><label>ปีงบประมาณ<select id="result-year">' + r.years.map(function (y) {
+      return '<option' + (y === r.year ? ' selected' : '') + '>' + y + '</option>';
+    }).join('') + '</select></label><button class="btn btn-dark" type="button" id="refresh">โหลดข้อมูลล่าสุด</button></div><p class="error" role="alert"></p>' +
+    '<div class="tiles"><div class="tile"><span>ผู้ตอบทั้งหมด</span><b>' + r.total.people.toLocaleString('th-TH') + '</b><span class="note">คน จากทุกกลุ่ม</span></div>' +
+    '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level : 'เต็ม 5.00') + '</span></div>' +
+    '<div class="tile"><span>คิดเป็นร้อยละ</span><b>' + percent(r.total.mean) + '</b><span class="note">ค่าเฉลี่ยเทียบ 5 คะแนน</span></div></div>' +
+    '<div class="panel"><h3>ค่าเฉลี่ยแต่ละกลุ่ม (เต็ม 5)</h3>' + r.groups.map(function (g) {
+      return meter(g.name, g.people + ' คน', '<b>' + fixed(g.mean) + '</b>' + (g.level ? ' <small>' + g.level + '</small>' : ''), (g.mean || 0) / 5);
+    }).join('') + '</div>' + history(r) +
+    '<h2 class="section">ผลรายกลุ่ม</h2><div class="filters"><label>กลุ่มผู้ตอบ<select id="result-group">' + r.groups.map(function (g) {
+      return '<option value="' + g.id + '">' + esc(g.name) + '</option>';
+    }).join('') + '</select></label></div><div id="group-detail"></div></div>';
+
+  var root = app.querySelector('.results');
+  var picker = document.getElementById('result-group');
+  function load(year) {
+    root.setAttribute('aria-busy', 'true');
+    root.inert = true;
+    call(null, year).then(function (data) {
+      if (!root.isConnected) return;
+      if (data.ok) { DATA = data; renderResults(); return; }
+      root.removeAttribute('aria-busy');
+      root.inert = false;
+      document.getElementById('result-year').value = r.year;
+      root.querySelector('.error').textContent = data.message;
+    });
+  }
+  document.getElementById('result-year').onchange = function (e) { load(e.target.value); };
+  document.getElementById('refresh').onclick = function () { load(r.year); };
+  function detail() {
+    groupId = Number(picker.value);
+    document.getElementById('group-detail').innerHTML = groupDetail(r.groups.filter(function (g) { return g.id === groupId; })[0], r.year);
+  }
+  if (groupId) picker.value = groupId;
+  picker.onchange = detail;
+  detail();
+  bindTips(root);
+  bindTabs();
+}
+
+/** เทียบรายปี แสดงเมื่อมีคำตอบตั้งแต่ 2 ปีขึ้นไป */
+function history(r) {
+  var rows = r.history.filter(function (h) { return h.groups.some(function (g) { return g.people; }); });
+  if (rows.length < 2) return '';
+  return '<div class="panel"><h3>ค่าเฉลี่ยเทียบรายปี (จำนวนผู้ตอบในวงเล็บ)</h3>' + table(['ปี'].concat(r.groups.map(function (g) { return g.name; })), rows.map(function (h) {
+    return [h.year].concat(h.groups.map(function (g) { return g.people ? fixed(g.mean) + ' (' + g.people + ')' : '-'; }));
+  })) + '</div>';
+}
+
+function groupDetail(g, year) {
+  if (!g.people) return '<div class="panel"><p>ยังไม่มีคำตอบของกลุ่มนี้ในปีงบประมาณ ' + year + '</p></div>';
+  var html = '<div class="panel"><h3>ระดับความพึงพอใจรายข้อ จากผู้ตอบ ' + g.people + ' คน</h3><div class="legend">' + SCALE.map(function (s) {
+    return '<span><i style="background:var(--s' + s[0] + ')"></i>' + s[1] + '</span>';
+  }).join('') + '</div>' + g.questions.map(function (q) {
+    var label = SCALE.map(function (s, i) { return s[1] + ' ' + q.counts[i] + ' คน'; }).join(', ');
+    return '<div class="meter"><span>' + q.no + '. ' + esc(q.text || 'ข้อนี้ไม่ใช้แล้ว') + '</span><span class="figures"><b>' + fixed(q.mean) + '</b><br><small>' + (q.level || 'ไม่มีคะแนน') + '</small></span>' +
+      (q.people ? '<div class="split" tabindex="0" role="img" aria-label="' + label + '" data-counts="' + q.counts + '">' + q.counts.map(function (n, i) {
+        return n ? '<i style="flex:' + n + ' 0 0;background:var(--s' + SCALE[i][0] + ')"></i>' : '';
+      }).join('') + '</div>' : '') + '</div>';
+  }).join('') + '<details><summary>ดูเป็นตาราง</summary>' + table(['ข้อ', 'ผู้ตอบ'].concat(SCALE.map(function (s) { return s[1]; }), ['ค่าเฉลี่ย', 'S.D.', 'ร้อยละ', 'ระดับ']), g.questions.map(function (q) {
+    return [q.no, q.people].concat(q.counts, [fixed(q.mean), fixed(q.sd), percent(q.mean), q.level || '-']);
+  })) + '</details></div>';
+
+  html += g.fields.map(function (f) {
+    return '<div class="panel"><h3>' + esc(f.label) + '</h3>' + f.options.map(function (o) {
+      return meter(o.name, o.people ? 'ค่าเฉลี่ย ' + fixed(o.mean) : '', '<b>' + o.people + '</b> คน <small>' + share(o.people, g.people) + '</small>', o.people / g.people);
+    }).join('') + '</div>';
+  }).join('');
+
+  var list = g.comments.map(function (c) {
+    return '<li>' + (c.at ? '<time>' + new Date(c.at).toLocaleDateString('th-TH', { dateStyle: 'medium', timeZone: 'UTC' }) + '</time>' : '') + esc(c.text) + '</li>';
+  });
+  return html + '<div class="panel"><h3>ข้อเสนอแนะ ' + list.length + ' ข้อความ</h3>' + (list.length ? '<ul class="comments">' + list.slice(0, 10).join('') + '</ul>' : '<p>ยังไม่มีข้อเสนอแนะ</p>') +
+    (list.length > 10 ? '<details><summary>ดูอีก ' + (list.length - 10) + ' ข้อความ</summary><ul class="comments">' + list.slice(10).join('') + '</ul></details>' : '') + '</div>';
+}
+
+/** กล่องรายละเอียดของแถบสัดส่วน ใช้ได้ทั้งเมาส์ คีย์บอร์ด และแตะบนมือถือ */
+function bindTips(root) {
+  function hide() { var tip = document.querySelector('.tip'); if (tip) tip.remove(); }
+  function open(e) {
+    var bar = e.target.closest('.split');
+    // หน้าเลื่อนใต้เมาส์ระหว่างใช้คีย์บอร์ด: คงกล่องของแถบที่โฟกัสอยู่ไว้
+    if (!bar && document.activeElement.closest('.split')) return;
+    hide();
+    if (!bar) return;
+    var counts = bar.dataset.counts.split(',').map(Number);
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    var tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.innerHTML = SCALE.map(function (s, i) {
+      return '<div><i style="background:var(--s' + s[0] + ')"></i><b>' + counts[i] + ' คน (' + share(counts[i], total) + ')</b>' + s[1] + '</div>';
+    }).join('');
+    root.appendChild(tip);
+    var box = bar.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min((e.clientX || box.left + box.width / 2) - tip.offsetWidth / 2, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = window.scrollY + (box.top > tip.offsetHeight + 8 ? box.top - tip.offsetHeight : box.bottom) + 'px';
+  }
+  root.addEventListener('pointerover', open);
+  root.addEventListener('focusin', open);
+  root.addEventListener('pointerleave', hide);
+  root.addEventListener('focusout', hide);
+}

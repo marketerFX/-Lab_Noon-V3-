@@ -1,16 +1,37 @@
 var DATA, PASSWORD;
+var hasChanges = function () { return false; };
 var MAX_QUESTIONS = 10;
 var app = document.getElementById('app');
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
 }
-function head(title, lead) {
+function head(title, lead, tab) {
+  var tabs = tab ? '<nav class="tabs" aria-label="เมนูหลังบ้าน">' + [['results', 'สรุปผล'], ['settings', 'ตั้งค่า']].map(function (t) {
+    return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</button>';
+  }).join('') + '</nav>' : '';
   return '<div class="page-head on-dark"><div class="column"><p class="eyebrow">สำหรับผู้ดูแลระบบ</p><h1 tabindex="-1">' + title +
-    '</h1><p class="lead">' + lead + '</p></div></div>';
+    '</h1><p class="lead">' + lead + '</p>' + tabs + '</div></div>';
 }
-function call(changes) {
-  return fetch('/api/admin', {
+function bindTabs() {
+  app.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.onclick = function () {
+      if (b.hasAttribute('aria-current')) return;
+      if (hasChanges() && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่')) return;
+      show(b.dataset.tab);
+    };
+  });
+}
+function show(tab) {
+  hasChanges = function () { return false; };
+  if (tab === 'settings') renderSettings(); else renderResults();
+  window.scrollTo(0, 0);
+  app.querySelector('h1').focus({ preventScroll: true });
+}
+window.onbeforeunload = function (e) { if (hasChanges()) { e.preventDefault(); e.returnValue = ''; } };
+
+function call(changes, year) {
+  return fetch('/api/admin' + (year ? '?year=' + year : ''), {
     method: changes ? 'POST' : 'GET',
     // header รับได้เฉพาะ ASCII จึงเข้ารหัสก่อน เผื่อรหัสผ่านมีภาษาไทย
     headers: { authorization: 'Bearer ' + encodeURIComponent(PASSWORD), 'content-type': 'application/json' },
@@ -26,10 +47,10 @@ function busy(button, label) {
 }
 
 function renderLogin() {
-  app.innerHTML = head('ตั้งค่าแบบสำรวจ', 'ใส่รหัสผ่านผู้ดูแลเพื่อเปิดหน้าตั้งค่า') +
+  app.innerHTML = head('หลังบ้านแบบสำรวจ', 'ใส่รหัสผ่านผู้ดูแลเพื่อดูสรุปผลและตั้งค่า') +
     '<form class="survey column"><fieldset><legend><label for="password">รหัสผ่าน</label></legend>' +
     '<input class="text" id="password" type="password" autocomplete="current-password" required></fieldset>' +
-    '<p class="error" role="alert"></p><button class="btn btn-dark" type="submit">เข้าสู่หน้าตั้งค่า</button></form>';
+    '<p class="error" role="alert"></p><button class="btn btn-dark" type="submit">เข้าสู่ระบบ</button></form>';
   var form = app.querySelector('form');
   form.onsubmit = function (e) {
     e.preventDefault();
@@ -38,7 +59,7 @@ function renderLogin() {
     form.querySelector('.error').textContent = '';
     busy(button, 'กำลังตรวจสอบ');
     call().then(function (r) {
-      if (r.ok) { DATA = r; renderSettings(); window.scrollTo(0, 0); app.querySelector('h1').focus({ preventScroll: true }); return; }
+      if (r.ok) { DATA = r; show('results'); return; }
       busy(button);
       form.querySelector('.error').textContent = r.message;
     });
@@ -54,7 +75,7 @@ function numbers() {
 }
 
 function renderSettings() {
-  app.innerHTML = head('ตั้งค่าแบบสำรวจ', 'ค่าที่บันทึกมีผลกับหน้าแบบสอบถามภายในประมาณ 1 นาที') +
+  app.innerHTML = head('ตั้งค่าแบบสำรวจ', 'ค่าที่บันทึกมีผลกับหน้าแบบสอบถามภายในประมาณ 1 นาที', 'settings') +
     '<form class="survey column" novalidate><nav class="admin-links"><a href="' + esc(DATA.sheetUrl) + '" target="_blank" rel="noopener">เปิดคำตอบและสรุปผลใน Google Sheet</a>' +
     '<a href="/?p=links" target="_blank">ลิงก์และ QR สำหรับแจก</a><a href="/" target="_blank">ดูหน้าแบบสำรวจ</a></nav>' +
     '<h2 class="section">รอบการเก็บข้อมูล</h2>' +
@@ -105,7 +126,8 @@ function renderSettings() {
     status.className = '';
     status.textContent = dirty ? 'มีการแก้ไขที่ยังไม่ได้บันทึก' : 'ยังไม่มีการแก้ไข';
   }
-  window.onbeforeunload = function (e) { if (changes()) { e.preventDefault(); e.returnValue = ''; } };
+  hasChanges = function () { return !!changes(); };
+  bindTabs();
   form.addEventListener('input', update);
   form.onsubmit = function (e) {
     e.preventDefault();
