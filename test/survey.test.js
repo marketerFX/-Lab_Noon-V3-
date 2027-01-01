@@ -86,3 +86,31 @@ test('ปฏิเสธคำตอบที่ไม่ครบ ไม่ถ�
 test('เวลาเป็นเวลาไทย', () => {
   assert.equal(bangkokSerial(new Date('2026-01-01T17:00:00Z')), 46024); // 2 ม.ค. 2026 00:00 น. ไทย
 });
+
+test('อัปเกรดแท็บสรุปผลเดิมให้แยกรอบ โดยไม่ทับข้อมูลของผู้ใช้', async () => {
+  const db = fakeSheets();
+  await loadSurvey(db.api);
+  const rows = db.rows('สรุปผล');
+  const upgraded = JSON.stringify(rows);
+  const old = () => { rows[2] = []; for (let r = 3; r < 8; r++) rows[r].length = 6; };
+
+  old();
+  await loadSurvey(db.api);
+  assert.equal(JSON.stringify(rows), upgraded);
+
+  // ผู้ใช้เลือกรอบไว้แล้ว ต้องไม่ถูกเขียนทับ
+  rows[2][1] = 'รอบที่ 2 (เม.ย.-ก.ย.)';
+  await loadSurvey(db.api);
+  assert.equal(rows[2][1], 'รอบที่ 2 (เม.ย.-ก.ย.)');
+
+  old();
+  rows[4][7] = 'บันทึกของฉัน';
+  await loadSurvey(db.api);
+  assert.equal(rows[4][7], 'บันทึกของฉัน');
+  assert.equal(rows[2].length, 0);
+
+  // เขียนชีตไม่สำเร็จ แบบสอบถามยังต้องเปิดได้
+  old();
+  const broken = (path, data) => { if (data) throw new Error('quota'); return db.api(path); };
+  assert.equal((await loadSurvey(broken)).groups.length, 3);
+});
