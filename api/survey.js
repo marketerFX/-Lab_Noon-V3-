@@ -1,3 +1,4 @@
+import { failure } from '../lib/failure.js';
 import { SurveyError, sheetsApi } from '../lib/google.js';
 import { loadSurvey, saveResponse } from '../lib/survey.js';
 
@@ -27,13 +28,4 @@ export async function POST(request) {
   } catch (err) {
     return failure(err);
   }
-}
-
-function failure(err) {
-  const known = err instanceof SurveyError;
-  if (!known) console.error(err.stack);
-  return Response.json(
-    { ok: false, message: known ? err.message : 'ระบบขัดข้อง กรุณาลองอีกครั้ง' },
-    { status: known ? err.status : 500, headers: { 'cache-control': 'no-store' } }
-  );
 }

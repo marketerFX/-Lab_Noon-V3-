@@ -160,6 +160,25 @@ textarea { display:block; clear:both; width:100%; min-height:128px; padding:12px
   .survey .btn { width:auto; min-width:240px; }
 }
 
+/* หน้าแอดมิน */
+input.text { display:block; clear:both; width:100%; max-width:360px; min-height:48px; padding:8px 16px; border:1px solid var(--c-border-input); border-radius:var(--r-md); background:#FFFFFF; font:inherit; color:var(--c-on-surface); }
+.note { font-size:var(--fs-body-sm); line-height:1.6; }
+fieldset .note { padding-top:12px; }
+.admin-links { display:flex; flex-wrap:wrap; gap:0 24px; margin-bottom:24px; }
+.admin-links a { display:inline-flex; align-items:center; min-height:44px; font-weight:500; color:var(--c-link-on-light); }
+.section + .note { margin:-8px 0 16px; }
+.questions { margin-bottom:16px; border-radius:var(--r-lg); background:#FFFFFF; }
+.questions summary { padding:16px; font-size:var(--fs-title-md); font-weight:500; color:var(--c-on-surface); cursor:pointer; }
+.questions summary span { font-size:var(--fs-body-sm); font-weight:400; color:var(--c-on-surface-muted); }
+.question { padding:16px; border-top:1px solid var(--c-divider-on-light); }
+.question > label:first-child { display:block; margin-bottom:8px; font-weight:600; color:var(--c-on-surface); }
+.question textarea { min-height:112px; field-sizing:content; }
+.check { display:flex; align-items:center; gap:12px; min-height:44px; margin-top:4px; cursor:pointer; }
+.check input { flex:none; width:20px; height:20px; margin:0; accent-color:var(--c-link-on-light); }
+.savebar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 24px; margin-top:24px; padding-block:12px; border-top:1px solid var(--c-divider-on-light); background:var(--c-neutral); }
+.savebar .error { margin:0; }
+@media (min-width:768px) { .questions summary, .question { padding-inline:28px; } }
+
 /* ข้อความเต็มหน้า: ส่งสำเร็จ ปิดรับ โหลดไม่ได้ */
 .notice { flex:1; display:grid; align-items:center; padding-block:56px; background:linear-gradient(90deg,var(--c-navy-900) 40%,var(--c-navy-700)); }
 .notice .lead { margin-top:16px; max-width:30em; }
