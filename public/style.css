@@ -193,14 +193,13 @@ fieldset .note { padding-top:12px; }
 .filters select { min-width:140px; min-height:48px; padding:8px 12px; border:1px solid var(--c-border-input); border-radius:var(--r-md); background:#FFFFFF; font:inherit; font-size:1rem; color:var(--c-on-surface); }
 .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
 .tile, .panel { padding:20px 16px; border-radius:var(--r-lg); background:#FFFFFF; }
-.tile:first-child { grid-column:1/-1; }
 .tile b { display:block; font-size:2rem; font-weight:600; line-height:1.3; color:var(--c-on-surface); }
-.tile:first-child b { font-size:3rem; line-height:1.2; }
+.tile small { font-size:1.25rem; font-weight:500; white-space:nowrap; }
 .panel { margin-bottom:12px; }
 .panel h3 { margin:0 0 12px; font-size:1rem; font-weight:600; color:var(--c-on-surface); }
 .meter { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 16px; padding-block:10px; color:var(--c-on-surface); }
 .meter + .meter { border-top:1px solid var(--c-neutral); }
-.meter .figures { text-align:right; font-variant-numeric:tabular-nums; }
+.meter .figures { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .meter small { font-size:var(--fs-body-sm); color:var(--c-on-surface-muted); }
 .track { grid-column:1/-1; height:8px; margin-top:4px; border-radius:4px; background:#DCEBED; }
 .track i { display:block; height:100%; border-radius:4px; background:var(--s5); }
@@ -226,7 +225,7 @@ fieldset .note { padding-top:12px; }
 .comments li { padding-block:12px; color:var(--c-on-surface); overflow-wrap:anywhere; white-space:pre-line; }
 .comments li + li { border-top:1px solid var(--c-neutral); }
 .comments time { display:block; font-size:var(--fs-body-sm); color:var(--c-on-surface-muted); }
-@media (min-width:768px) { .tiles { grid-template-columns:2fr 1fr 1fr; } .tile:first-child { grid-column:auto; } .tile, .panel { padding:24px 28px; } .tile { display:flex; flex-direction:column; justify-content:space-between; } }
+@media (min-width:768px) { .tile, .panel { padding:24px 28px; } }
 
 /* ข้อความเต็มหน้า: ส่งสำเร็จ ปิดรับ โหลดไม่ได้ */
 .notice { flex:1; display:grid; align-items:center; padding-block:56px; background:linear-gradient(90deg,var(--c-navy-900) 40%,var(--c-navy-700)); }

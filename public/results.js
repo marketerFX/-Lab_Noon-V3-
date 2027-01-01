@@ -5,6 +5,9 @@ var groupId;
 function fixed(v) { return v === null ? '-' : v.toFixed(2); }
 function share(part, whole) { return whole ? (part / whole * 100).toFixed(1) + '%' : '-'; }
 function percent(mean) { return mean === null ? '-' : share(mean, 5); }
+/** ค่าเฉลี่ยพร้อมร้อยละเทียบ 5 คะแนน เช่น 4.17 (83.4%) */
+function score(mean) { return mean === null ? '-' : fixed(mean) + ' (' + percent(mean) + ')'; }
+function scoreHtml(mean) { return '<b>' + fixed(mean) + '</b>' + (mean === null ? '' : ' (' + percent(mean) + ')'); }
 function table(head, rows) {
   return '<div class="scroll" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>' + head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
     rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
@@ -21,10 +24,9 @@ function renderResults() {
       return '<option' + (y === r.year ? ' selected' : '') + '>' + y + '</option>';
     }).join('') + '</select></label><button class="btn btn-dark" type="button" id="refresh">โหลดข้อมูลล่าสุด</button></div><p class="error" role="alert"></p>' +
     '<div class="tiles"><div class="tile"><span>ผู้ตอบทั้งหมด</span><b>' + r.total.people.toLocaleString('th-TH') + '</b><span class="note">คน จากทุกกลุ่ม</span></div>' +
-    '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level : 'เต็ม 5.00') + '</span></div>' +
-    '<div class="tile"><span>คิดเป็นร้อยละ</span><b>' + percent(r.total.mean) + '</b><span class="note">ค่าเฉลี่ยเทียบ 5 คะแนน</span></div></div>' +
+    '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + (r.total.mean === null ? '' : ' <small>(' + percent(r.total.mean) + ')</small>') + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level + ' ' : '') + 'เต็ม 5 คะแนน = 100%</span></div></div>' +
     '<div class="panel"><h3>ค่าเฉลี่ยแต่ละกลุ่ม (เต็ม 5)</h3>' + r.groups.map(function (g) {
-      return meter(g.name, g.people + ' คน', '<b>' + fixed(g.mean) + '</b>' + (g.level ? ' <small>' + g.level + '</small>' : ''), (g.mean || 0) / 5);
+      return meter(g.name, g.people + ' คน', scoreHtml(g.mean) + (g.level ? ' <small>' + g.level + '</small>' : ''), (g.mean || 0) / 5);
     }).join('') + '</div>' + history(r) +
     '<h2 class="section">ผลรายกลุ่ม</h2><div class="filters"><label>กลุ่มผู้ตอบ<select id="result-group">' + r.groups.map(function (g) {
       return '<option value="' + g.id + '">' + esc(g.name) + '</option>';
@@ -61,8 +63,8 @@ function renderResults() {
 function history(r) {
   var rows = r.history.filter(function (h) { return h.groups.some(function (g) { return g.people; }); });
   if (rows.length < 2) return '';
-  return '<div class="panel"><h3>ค่าเฉลี่ยเทียบรายปี (จำนวนผู้ตอบในวงเล็บ)</h3>' + table(['ปี'].concat(r.groups.map(function (g) { return g.name; })), rows.map(function (h) {
-    return [h.year].concat(h.groups.map(function (g) { return g.people ? fixed(g.mean) + ' (' + g.people + ')' : '-'; }));
+  return '<div class="panel"><h3>ค่าเฉลี่ยเทียบรายปี</h3>' + table(['ปี'].concat(r.groups.map(function (g) { return g.name; })), rows.map(function (h) {
+    return [h.year].concat(h.groups.map(function (g) { return g.people ? score(g.mean) + ' ' + g.people + ' คน' : '-'; }));
   })) + '</div>';
 }
 
@@ -72,7 +74,7 @@ function groupDetail(g, year) {
     return '<span><i style="background:var(--s' + s[0] + ')"></i>' + s[1] + '</span>';
   }).join('') + '</div>' + g.questions.map(function (q) {
     var label = SCALE.map(function (s, i) { return s[1] + ' ' + q.counts[i] + ' คน'; }).join(', ');
-    return '<div class="meter"><span>' + q.no + '. ' + esc(q.text || 'ข้อนี้ไม่ใช้แล้ว') + '</span><span class="figures"><b>' + fixed(q.mean) + '</b><br><small>' + (q.level || 'ไม่มีคะแนน') + '</small></span>' +
+    return '<div class="meter"><span>' + q.no + '. ' + esc(q.text || 'ข้อนี้ไม่ใช้แล้ว') + '</span><span class="figures">' + scoreHtml(q.mean) + '<br><small>' + (q.level || 'ไม่มีคะแนน') + '</small></span>' +
       (q.people ? '<div class="split" tabindex="0" role="img" aria-label="' + label + '" data-counts="' + q.counts + '">' + q.counts.map(function (n, i) {
         return n ? '<i style="flex:' + n + ' 0 0;background:var(--s' + SCALE[i][0] + ')"></i>' : '';
       }).join('') + '</div>' : '') + '</div>';
@@ -82,7 +84,7 @@ function groupDetail(g, year) {
 
   html += g.fields.map(function (f) {
     return '<div class="panel"><h3>' + esc(f.label) + '</h3>' + f.options.map(function (o) {
-      return meter(o.name, o.people ? 'ค่าเฉลี่ย ' + fixed(o.mean) : '', '<b>' + o.people + '</b> คน <small>' + share(o.people, g.people) + '</small>', o.people / g.people);
+      return meter(o.name, o.people ? 'ค่าเฉลี่ย ' + score(o.mean) : '', '<b>' + o.people + '</b> คน <small>' + share(o.people, g.people) + '</small>', o.people / g.people);
     }).join('') + '</div>';
   }).join('');
 
