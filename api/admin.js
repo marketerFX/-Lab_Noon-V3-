@@ -1,8 +1,8 @@
 import { failure } from '../lib/failure.js';
 import { SurveyError, sheetsApi, spreadsheetId } from '../lib/google.js';
-import { loadResults } from '../lib/results.js';
+import { loadResults, round } from '../lib/results.js';
 import { checkPassword, saveSettings } from '../lib/settings.js';
-import { loadSurvey } from '../lib/survey.js';
+import { bangkokSerial, loadSurvey } from '../lib/survey.js';
 
 async function handle(request, action) {
   try {
@@ -11,8 +11,11 @@ async function handle(request, action) {
     await action?.(survey);
     const current = action ? await loadSurvey(sheetsApi) : survey;
     const { year, groups } = current;
-    const asked = Number(new URL(request.url).searchParams.get('year'));
-    const results = await loadResults(sheetsApi, current, Number.isInteger(asked) && asked > 0 ? asked : year);
+    const params = new URL(request.url).searchParams;
+    const asked = Number(params.get('year'));
+    // ไม่ระบุรอบ = รอบปัจจุบัน
+    const period = ['0', '1', '2'].includes(params.get('period')) ? Number(params.get('period')) : round(bangkokSerial(new Date())).period;
+    const results = await loadResults(sheetsApi, current, Number.isInteger(asked) && asked > 0 ? asked : year, period);
     return Response.json(
       { ok: true, year, groups, results, sheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId()}/edit` },
       { headers: { 'cache-control': 'no-store' } }

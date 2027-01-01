@@ -1,13 +1,19 @@
 // แท็บสรุปผลของหน้าแอดมิน ใช้ esc, head, call, bindTabs และ DATA จาก admin.js
 var SCALE = [[5, 'มากที่สุด'], [4, 'มาก'], [3, 'ปานกลาง'], [2, 'น้อย'], [1, 'น้อยที่สุด']];
 var groupId;
+/** ชื่อรอบประเมินของปีงบประมาณ: 1 = ต.ค.-มี.ค., 2 = เม.ย.-ก.ย., 0 = ทั้งปี */
+function roundName(year, period) {
+  return period === 1 ? 'รอบที่ 1 (ต.ค. ' + (year - 1) + ' - มี.ค. ' + year + ')' :
+    period === 2 ? 'รอบที่ 2 (เม.ย. - ก.ย. ' + year + ')' : 'ทั้งปี (ต.ค. ' + (year - 1) + ' - ก.ย. ' + year + ')';
+}
 // เกณฑ์ต้องตรงกับ level() ใน lib/results.js และแท็บสรุปผลในชีต
 function method() {
   return '<section class="panel method"><h2>หมายเหตุ: วิธีคิดคะแนนและร้อยละ</h2>' +
   '<ol><li><b>ให้คะแนนคำตอบ</b> มากที่สุด = 5, มาก = 4, ปานกลาง = 3, น้อย = 2, น้อยที่สุด = 1 ส่วน "ไม่เกี่ยวข้อง" ไม่นำมาคิด</li>' +
   '<li><b>ค่าเฉลี่ย</b> = ผลรวมคะแนน ÷ จำนวนคำตอบที่ให้คะแนน</li>' +
   '<li><b>ร้อยละ</b> = ค่าเฉลี่ย ÷ 5 x 100 (5 คะแนน = 100% และ 1 คะแนน = 20%)</li>' +
-  '<li><b>ค่าเฉลี่ยของกลุ่มและค่าเฉลี่ยรวม</b> ใช้คะแนนทุกข้อของทุกคนรวมกัน แล้วหารด้วยจำนวนคำตอบทั้งหมด</li></ol>' +
+  '<li><b>ค่าเฉลี่ยของกลุ่มและค่าเฉลี่ยรวม</b> ใช้คะแนนทุกข้อของทุกคนรวมกัน แล้วหารด้วยจำนวนคำตอบทั้งหมด</li>' +
+  '<li><b>รอบประเมิน</b> แบ่งตามวันที่ตอบ รอบที่ 1 ตุลาคม - มีนาคม และรอบที่ 2 เมษายน - กันยายน</li></ol>' +
   '<h3>เกณฑ์แปลผล</h3>' + table(['ระดับ', 'ค่าเฉลี่ย', 'คิดเป็นร้อยละ'], [
     ['มากที่สุด', '4.21 - 5.00', '84.2 - 100%'], ['มาก', '3.41 - 4.20', '68.2 - 84.0%'], ['ปานกลาง', '2.61 - 3.40', '52.2 - 68.0%'],
     ['น้อย', '1.81 - 2.60', '36.2 - 52.0%'], ['น้อยที่สุด', '1.00 - 1.80', '20.0 - 36.0%']
@@ -37,8 +43,11 @@ function renderResults() {
   app.innerHTML = head('สรุปผลการสำรวจ', 'คำนวณจากคำตอบใน Google Sheet ด้วยเกณฑ์เดียวกับแท็บสรุปผล', 'results') +
     '<div class="results column"><div class="filters"><label>ปีงบประมาณ<select id="result-year">' + r.years.map(function (y) {
       return '<option' + (y === r.year ? ' selected' : '') + '>' + y + '</option>';
+    }).join('') + '</select></label><label>รอบประเมิน<select id="result-period">' + [1, 2, 0].map(function (p) {
+      return '<option value="' + p + '"' + (p === r.period ? ' selected' : '') + '>' + roundName(r.year, p) + '</option>';
     }).join('') + '</select></label><button class="btn btn-dark" type="button" id="refresh">โหลดข้อมูลล่าสุด</button></div><p class="error" role="alert"></p>' +
     (r.testRows ? '<p class="warning"><b>มีข้อมูลทดสอบ ' + r.testRows + ' ชุดรวมอยู่ในผลนี้</b> ไม่ใช่คำตอบจริง ลบแถวที่รหัสคำตอบขึ้นต้นด้วย test-data- ใน Google Sheet ก่อนใช้ตัวเลข</p>' : '') +
+    (r.wrongYear ? '<p class="warning"><b>มี ' + r.wrongYear + ' ชุดที่วันที่ตอบไม่อยู่ในปีงบประมาณ ' + r.year + '</b> ตรวจปีงบประมาณในแท็บตั้งค่า และคอลัมน์ปีใน Google Sheet</p>' : '') +
     '<div class="tiles"><div class="tile"><span>ผู้ตอบทั้งหมด</span><b>' + r.total.people.toLocaleString('th-TH') + '</b><span class="note">คน จากทุกกลุ่ม</span></div>' +
     '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + (r.total.mean === null ? '' : ' <small>(' + percent(r.total.mean) + ')</small>') + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level + ' ' : '') + 'เต็ม 5 คะแนน = 100%</span></div></div>' +
     '<div class="panel"><h3>ค่าเฉลี่ยแต่ละกลุ่ม (เต็ม 5)</h3>' + r.groups.map(function (g) {
@@ -50,23 +59,25 @@ function renderResults() {
 
   var root = app.querySelector('.results');
   var picker = document.getElementById('result-group');
-  function load(year) {
+  var yearPicker = document.getElementById('result-year');
+  var periodPicker = document.getElementById('result-period');
+  function load() {
     root.setAttribute('aria-busy', 'true');
     root.inert = true;
-    call(null, year).then(function (data) {
+    call(null, '?year=' + yearPicker.value + '&period=' + periodPicker.value).then(function (data) {
       if (!root.isConnected) return;
       if (data.ok) { DATA = data; renderResults(); return; }
       root.removeAttribute('aria-busy');
       root.inert = false;
-      document.getElementById('result-year').value = r.year;
+      yearPicker.value = r.year;
+      periodPicker.value = r.period;
       root.querySelector('.error').textContent = data.message;
     });
   }
-  document.getElementById('result-year').onchange = function (e) { load(e.target.value); };
-  document.getElementById('refresh').onclick = function () { load(r.year); };
+  yearPicker.onchange = periodPicker.onchange = document.getElementById('refresh').onclick = load;
   function detail() {
     groupId = Number(picker.value);
-    document.getElementById('group-detail').innerHTML = groupDetail(r.groups.filter(function (g) { return g.id === groupId; })[0], r.year);
+    document.getElementById('group-detail').innerHTML = groupDetail(r.groups.filter(function (g) { return g.id === groupId; })[0], r);
   }
   if (groupId) picker.value = groupId;
   picker.onchange = detail;
@@ -75,17 +86,17 @@ function renderResults() {
   bindTabs();
 }
 
-/** เทียบรายปี แสดงเมื่อมีคำตอบตั้งแต่ 2 ปีขึ้นไป */
+/** เทียบรายรอบ แสดงเมื่อมีคำตอบตั้งแต่ 2 รอบขึ้นไป */
 function history(r) {
   var rows = r.history.filter(function (h) { return h.groups.some(function (g) { return g.people; }); });
   if (rows.length < 2) return '';
-  return '<div class="panel"><h3>ค่าเฉลี่ยเทียบรายปี</h3>' + table(['ปี'].concat(r.groups.map(function (g) { return g.name; })), rows.map(function (h) {
-    return [h.year].concat(h.groups.map(function (g) { return g.people ? score(g.mean) + ' ' + g.people + ' คน' : '-'; }));
+  return '<div class="panel"><h3>ค่าเฉลี่ยเทียบรายรอบ</h3>' + table(['รอบ'].concat(r.groups.map(function (g) { return g.name; })), rows.map(function (h) {
+    return [h.period + '/' + h.year].concat(h.groups.map(function (g) { return g.people ? score(g.mean) + ' ' + g.people + ' คน' : '-'; }));
   })) + '</div>';
 }
 
-function groupDetail(g, year) {
-  if (!g.people) return '<div class="panel"><p>ยังไม่มีคำตอบของกลุ่มนี้ในปีงบประมาณ ' + year + '</p></div>';
+function groupDetail(g, r) {
+  if (!g.people) return '<div class="panel"><p>ยังไม่มีคำตอบของกลุ่มนี้ใน' + roundName(r.year, r.period) + '</p></div>';
   var html = '<div class="panel"><h3>ระดับความพึงพอใจรายข้อ จากผู้ตอบ ' + g.people + ' คน</h3><div class="legend">' + SCALE.map(function (s) {
     return '<span><i style="background:var(--s' + s[0] + ')"></i>' + s[1] + '</span>';
   }).join('') + '</div>' + g.questions.map(function (q) {

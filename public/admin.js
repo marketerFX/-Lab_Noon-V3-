@@ -30,8 +30,8 @@ function show(tab) {
 }
 window.onbeforeunload = function (e) { if (hasChanges()) { e.preventDefault(); e.returnValue = ''; } };
 
-function call(changes, year) {
-  return fetch('/api/admin' + (year ? '?year=' + year : ''), {
+function call(changes, query) {
+  return fetch('/api/admin' + (query || ''), {
     method: changes ? 'POST' : 'GET',
     // header รับได้เฉพาะ ASCII จึงเข้ารหัสก่อน เผื่อรหัสผ่านมีภาษาไทย
     headers: { authorization: 'Bearer ' + encodeURIComponent(PASSWORD), 'content-type': 'application/json' },

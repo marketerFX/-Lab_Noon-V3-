@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { level, loadResults } from '../lib/results.js';
+import { level, loadResults, round } from '../lib/results.js';
 import { loadSurvey, saveResponse } from '../lib/survey.js';
 import { fakeSheets } from './fake-sheets.js';
 
+const serial = (iso) => Date.parse(iso) / 86_400_000 + 25_569;
 const all = (v) => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, v]));
 
 test('สรุปผลตามปี กลุ่ม ข้อ และข้อมูลผู้ตอบ', async () => {
@@ -31,6 +32,15 @@ test('สรุปผลตามปี กลุ่ม ข้อ และข�
   assert.deepEqual([g2.questions[7].people, g2.questions[7].mean], [0, null]);
   assert.equal(g3.people, 0);
   assert.deepEqual((await loadResults(db.api, survey, 2568)).groups.map((g) => g.people), [0, 0, 1]);
+
+  // ย้ายคำตอบกลุ่ม 2 ไปเดือนเมษายน = รอบที่ 2
+  db.rows('คำตอบ_กลุ่ม2')[1][0] = serial('2026-04-01T00:00:00Z');
+  const first = await loadResults(db.api, survey, 2569, 1);
+  const second = await loadResults(db.api, survey, 2569, 2);
+  assert.deepEqual([first, second].map((x) => x.groups.map((g) => g.people)), [[2, 0, 0], [0, 1, 0]]);
+  assert.deepEqual(first.history.slice(0, 2).map((h) => [h.period, h.year, ...h.groups.map((g) => g.people)]), [[2, 2569, 0, 1, 0], [1, 2569, 2, 0, 0]]);
+  assert.equal(first.wrongYear, 0);
+  assert.equal((await loadResults(db.api, survey, 2568)).wrongYear, 1);
 });
 
 test('ยังไม่มีคำตอบเลยไม่ทำให้พัง', async () => {
@@ -41,4 +51,11 @@ test('ยังไม่มีคำตอบเลยไม่ทำให้�
 
 test('เกณฑ์ระดับตรงกับแท็บสรุปผล', () => {
   assert.deepEqual([4.205, 4.2, 3.41, 3.404, 2.61, 1.81, 1.8].map(level), ['มากที่สุด', 'มาก', 'มาก', 'ปานกลาง', 'ปานกลาง', 'น้อย', 'น้อยที่สุด']);
+});
+
+test('แบ่งรอบประเมินตามวันที่ตอบ', () => {
+  const at = (iso) => { const { year, period } = round(serial(iso)); return `${period}/${year}`; };
+  assert.deepEqual(['2026-09-30T23:59:59Z', '2026-10-01T00:00:00Z', '2027-03-31T23:59:59Z', '2027-04-01T00:00:00Z'].map(at),
+    ['2/2569', '1/2570', '1/2570', '2/2570']);
+  assert.equal(round('').period, null);
 });
