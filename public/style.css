@@ -217,6 +217,14 @@ fieldset .note { padding-top:12px; }
 .tip div { display:flex; align-items:center; gap:8px; }
 .tip i { width:14px; height:3px; border-radius:2px; }
 .tip b { min-width:6.5em; }
+.method { margin:36px 0 0; color:var(--c-on-surface); }
+.method h2 { margin-bottom:12px; font-size:var(--fs-title-md); font-weight:600; line-height:1.4; }
+.method h3 { margin:24px 0 8px; }
+.method ol { margin:0; padding-left:1.4em; }
+.method li + li { margin-top:4px; }
+.method dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:12px 0 0; padding:16px; border-radius:var(--r-md); background:var(--c-neutral); font-variant-numeric:tabular-nums; }
+.method dt { font-weight:500; }
+.method dd { margin:0; }
 .scroll { overflow-x:auto; }
 .results table { width:100%; border-collapse:collapse; font-size:var(--fs-body-sm); line-height:1.5; color:var(--c-on-surface); font-variant-numeric:tabular-nums; }
 .results th, .results td { padding:8px 10px; border-bottom:1px solid var(--c-divider-on-light); text-align:right; white-space:nowrap; }

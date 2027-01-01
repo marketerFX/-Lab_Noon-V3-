@@ -1,6 +1,21 @@
 // แท็บสรุปผลของหน้าแอดมิน ใช้ esc, head, call, bindTabs และ DATA จาก admin.js
 var SCALE = [[5, 'มากที่สุด'], [4, 'มาก'], [3, 'ปานกลาง'], [2, 'น้อย'], [1, 'น้อยที่สุด']];
 var groupId;
+// เกณฑ์ต้องตรงกับ level() ใน lib/results.js และแท็บสรุปผลในชีต
+function method() {
+  return '<section class="panel method"><h2>หมายเหตุ: วิธีคิดคะแนนและร้อยละ</h2>' +
+  '<ol><li><b>ให้คะแนนคำตอบ</b> มากที่สุด = 5, มาก = 4, ปานกลาง = 3, น้อย = 2, น้อยที่สุด = 1 ส่วน "ไม่เกี่ยวข้อง" ไม่นำมาคิด</li>' +
+  '<li><b>ค่าเฉลี่ย</b> = ผลรวมคะแนน ÷ จำนวนคำตอบที่ให้คะแนน</li>' +
+  '<li><b>ร้อยละ</b> = ค่าเฉลี่ย ÷ 5 x 100 (5 คะแนน = 100% และ 1 คะแนน = 20%)</li>' +
+  '<li><b>ค่าเฉลี่ยของกลุ่มและค่าเฉลี่ยรวม</b> ใช้คะแนนทุกข้อของทุกคนรวมกัน แล้วหารด้วยจำนวนคำตอบทั้งหมด</li></ol>' +
+  '<h3>เกณฑ์แปลผล</h3>' + table(['ระดับ', 'ค่าเฉลี่ย', 'คิดเป็นร้อยละ'], [
+    ['มากที่สุด', '4.21 - 5.00', '84.2 - 100%'], ['มาก', '3.41 - 4.20', '68.2 - 84.0%'], ['ปานกลาง', '2.61 - 3.40', '52.2 - 68.0%'],
+    ['น้อย', '1.81 - 2.60', '36.2 - 52.0%'], ['น้อยที่สุด', '1.00 - 1.80', '20.0 - 36.0%']
+  ]) +
+  '<h3>ตัวอย่างการคิด</h3><p>คำถาม 1 ข้อ มีผู้ตอบ 10 คน: มากที่สุด 4 คน, มาก 3 คน, ปานกลาง 2 คน, น้อย 1 คน</p>' +
+  '<dl><dt>ผลรวมคะแนน</dt><dd>(4 x 5) + (3 x 4) + (2 x 3) + (1 x 2) = 40</dd><dt>ค่าเฉลี่ย</dt><dd>40 ÷ 10 = 4.00</dd>' +
+  '<dt>ร้อยละ</dt><dd>4.00 ÷ 5 x 100 = 80.0%</dd><dt>แสดงผลเป็น</dt><dd><b>4.00 (80.0%)</b> ระดับมาก</dd></dl></section>';
+}
 
 function fixed(v) { return v === null ? '-' : v.toFixed(2); }
 function share(part, whole) { return whole ? (part / whole * 100).toFixed(1) + '%' : '-'; }
@@ -31,7 +46,7 @@ function renderResults() {
     }).join('') + '</div>' + history(r) +
     '<h2 class="section">ผลรายกลุ่ม</h2><div class="filters"><label>กลุ่มผู้ตอบ<select id="result-group">' + r.groups.map(function (g) {
       return '<option value="' + g.id + '">' + esc(g.name) + '</option>';
-    }).join('') + '</select></label></div><div id="group-detail"></div></div>';
+    }).join('') + '</select></label></div><div id="group-detail"></div>' + method() + '</div>';
 
   var root = app.querySelector('.results');
   var picker = document.getElementById('result-group');
