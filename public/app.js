@@ -1,6 +1,7 @@
 var DATA;
 var LEVELS = [[5, 'มากที่สุด'], [4, 'มาก'], [3, 'ปานกลาง'], [2, 'น้อย'], [1, 'น้อยที่สุด']];
 var ORG = 'กลุ่มงานเทคนิคการแพทย์ (LAB) โรงพยาบาลพานทอง';
+var SEND = 'ส่งแบบสอบถาม ' + icon('arrow', 'arrow');
 var app = document.getElementById('app');
 
 function esc(s) {
@@ -12,43 +13,60 @@ function newId() {
   while (s.length < 32) s += Math.floor(Math.random() * 36).toString(36);
   return s;
 }
-function heading(group) {
-  return '<p class="org">' + ORG + '</p><h1 tabindex="-1">แบบสำรวจ<span class="nb">ความพึงพอใจ</span>ของผู้รับบริการ ปีงบประมาณ ' + DATA.year + '</h1>' +
-    (group ? '<p class="who">สำหรับ' + esc(group.name) + ' (' + esc(group.type) + ')</p>' : '');
+function icon(name, cls) {
+  return '<svg class="icon ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+}
+function pageHead(title, lead, group) {
+  return '<div class="page-head on-dark"><div class="' + (group ? 'column' : 'wrap') + '"><p class="eyebrow">ปีงบประมาณ ' + DATA.year + '</p>' +
+    '<h1 tabindex="-1">' + title + '</h1>' + (group ? '<p class="who lead">สำหรับ' + esc(group.name) + '</p>' : '') +
+    '<p class="lead">' + lead + '</p></div></div>';
+}
+function notice(title, text, button, onclick, mark) {
+  app.innerHTML = '<div class="notice on-dark"><div class="column">' + (mark ? '<div class="mark">' + icon('check') + '</div>' : '') +
+    '<h1 tabindex="-1">' + title + '</h1><p class="lead">' + esc(text) + '</p>' +
+    (button ? '<button class="btn btn-primary" type="button">' + button + '</button>' : '') + '</div></div>';
+  if (button) app.querySelector('button').onclick = onclick;
+  window.scrollTo(0, 0);
+  app.querySelector('h1').focus({ preventScroll: true });
 }
 
 function renderHome() {
-  app.innerHTML = heading() + '<p class="intro">เลือกกลุ่มของท่านเพื่อเริ่มตอบแบบสอบถาม</p>' +
+  app.innerHTML = '<section class="hero on-dark"><img class="media" src="/img/hero.webp" alt="" fetchpriority="high"><div class="wrap">' +
+    '<p class="eyebrow">กลุ่มงานเทคนิคการแพทย์ (LAB) ปีงบประมาณ ' + DATA.year + '</p>' +
+    '<h1>แบบสำรวจ<br><span class="accent nb">ความพึงพอใจ</span></h1>' +
+    '<p class="lead">ประเมินการให้บริการของกลุ่มงานเทคนิคการแพทย์ โรงพยาบาลพานทอง เพื่อนำผลไปพัฒนาคุณภาพอย่างต่อเนื่อง</p>' +
+    '<a class="btn btn-primary" href="#groups">เลือกกลุ่มของท่าน ' + icon('arrow', 'arrow') + '</a>' +
+    '<ul class="perks"><li>' + icon('list') + 'กลุ่มละ ' + Math.max.apply(null, DATA.groups.map(function (g) { return g.questions.length; })) + ' ข้อ</li><li>' +
+    icon('shield') + 'ไม่เก็บชื่อผู้ตอบ</li><li>' + icon('phone') + 'ตอบบนมือถือได้</li></ul></div></section>' +
+    '<section class="groups" id="groups"><div class="wrap"><h2>ท่านเป็นผู้ตอบกลุ่มใด</h2><ul class="card-grid">' +
     DATA.groups.map(function (g) {
-      return '<a class="pick g' + g.id + '" href="' + esc('/?g=' + g.id) + '"><b>' + esc(g.name) + '</b><span>' +
-        esc(g.type) + (g.open ? '' : ' - ปิดรับคำตอบ') + '</span></a>';
-    }).join('');
+      return '<li><a class="card" href="/?g=' + g.id + '"><img src="/img/group' + g.id + '.webp" alt=""><span><span class="card-title">' + esc(g.name) +
+        '</span><span class="card-note">' + (g.open ? 'เริ่มตอบ' : 'ปิดรับคำตอบแล้ว') + '</span></span>' +
+        '<span class="card-arrow" aria-hidden="true">' + icon('arrow') + '</span></a></li>';
+    }).join('') + '</ul></div></section>';
 }
 
 function renderClosed() {
-  document.body.className = 'g' + DATA.group.id;
-  app.innerHTML = heading(DATA.group) + '<div class="panel">ขณะนี้ปิดรับคำตอบแล้ว ขอขอบคุณที่ให้ความสนใจ</div>';
+  notice('ปิดรับคำตอบแล้ว', 'แบบสอบถามสำหรับ' + DATA.group.name + ' ปีงบประมาณ ' + DATA.year + ' ปิดรับคำตอบแล้ว ขอขอบคุณที่ให้ความสนใจ');
 }
 
 function renderForm() {
   var id = newId();
   var qs = DATA.questions;
-  document.body.className = 'g' + DATA.group.id;
-  app.innerHTML = heading(DATA.group) +
-    '<p class="intro">แบบสอบถามนี้เพื่อประเมินความพึงพอใจของผู้รับบริการที่มีต่อการให้บริการของกลุ่มงานเทคนิคการแพทย์ของโรงพยาบาลพานทอง และเพื่อนำผลการประเมินไปใช้พัฒนา/ปรับปรุง/แก้ไข ให้การบริการมีคุณภาพอย่างต่อเนื่องต่อไป</p>' +
-    '<p class="intro">แบบสอบถามนี้ไม่เก็บชื่อผู้ตอบ</p>' +
-    '<form novalidate><div class="progress"><div class="tube"><div class="glass"><div class="fill"></div></div></div>' +
-    '<span class="count" aria-live="polite"></span></div>' +
-    '<p><b>โปรดเลือกระดับความพึงพอใจที่ตรงกับความคิดเห็นของท่าน</b></p>' +
+  app.innerHTML = pageHead('แบบสำรวจ<span class="nb">ความพึงพอใจ</span>ของผู้รับบริการ',
+    'แบบสอบถามนี้เพื่อประเมินความพึงพอใจของผู้รับบริการที่มีต่อการให้บริการของกลุ่มงานเทคนิคการแพทย์ของโรงพยาบาลพานทอง และเพื่อนำผลการประเมินไปใช้พัฒนา/ปรับปรุง/แก้ไข ให้การบริการมีคุณภาพอย่างต่อเนื่องต่อไป<br>แบบสอบถามนี้ไม่เก็บชื่อผู้ตอบ', DATA.group) +
+    '<div class="progress"><div class="column"><div class="steps" aria-hidden="true">' + qs.map(function () { return '<i></i>'; }).join('') +
+    '</div><span class="count" aria-live="polite"></span></div></div>' +
+    '<form class="survey column" novalidate><p>โปรดเลือกระดับความพึงพอใจที่ตรงกับความคิดเห็นของท่าน</p>' +
     qs.map(function (q) {
       var opts = LEVELS.map(function (l) { return option(q.no, l[0], l[1], ''); }).join('');
       if (q.allowNa) opts += option(q.no, 'na', 'ไม่เกี่ยวข้องกับหน้าที่ของท่าน', 'na');
-      return '<fieldset id="q' + q.no + '"><legend>' + q.no + '. ' + esc(q.text) + '</legend><div class="opts">' + opts +
+      return '<fieldset id="q' + q.no + '"><legend><b>' + q.no + '.</b><span>' + esc(q.text) + '</span></legend><div class="opts">' + opts +
         '</div><p class="hint">กรุณาเลือกคำตอบข้อนี้</p></fieldset>';
     }).join('') +
     '<fieldset><legend><label for="comment">ข้อคิดเห็น/ข้อเสนอแนะ/ข้อควรปรับปรุงแก้ไข (ไม่บังคับ)</label></legend>' +
     '<textarea id="comment" maxlength="2000"></textarea></fieldset>' +
-    '<p class="error" role="alert"></p><button type="submit">ส่งแบบสอบถาม</button></form>';
+    '<p class="error" role="alert"></p><button class="btn btn-dark" type="submit">' + SEND + '</button></form>';
 
   var form = app.querySelector('form');
   var button = form.querySelector('button');
@@ -64,12 +82,13 @@ function renderForm() {
   }
   function update() {
     var n = Object.keys(answers()).length;
-    form.querySelector('.fill').style.width = (qs.length ? n / qs.length * 100 : 0) + '%';
-    form.querySelector('.count').textContent = 'ตอบแล้ว ' + n + ' จาก ' + qs.length + ' ข้อ';
+    app.querySelectorAll('.steps i').forEach(function (step, i) { step.classList.toggle('done', i < n); });
+    app.querySelector('.count').textContent = 'ตอบแล้ว ' + n + ' จาก ' + qs.length + ' ข้อ';
   }
   function failed(message) {
     button.disabled = false;
-    button.textContent = 'ส่งแบบสอบถาม';
+    button.removeAttribute('aria-busy');
+    button.innerHTML = SEND;
     error.textContent = message;
   }
   form.addEventListener('change', function (e) {
@@ -91,7 +110,8 @@ function renderForm() {
     }
     error.textContent = '';
     button.disabled = true;
-    button.textContent = 'กำลังส่ง...';
+    button.setAttribute('aria-busy', 'true');
+    button.innerHTML = 'กำลังส่ง <span class="spinner"></span>';
     fetch('/api/survey', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -109,23 +129,20 @@ function option(no, value, label, cls) {
 }
 
 function renderThanks() {
-  app.innerHTML = '<div class="panel"><h1 tabindex="-1">บันทึกคำตอบเรียบร้อยแล้ว</h1>' +
-    '<p>ขอบคุณที่สละเวลาตอบแบบสอบถาม ความเห็นของท่านจะนำไปใช้พัฒนาการให้บริการต่อไป</p>' +
-    '<button type="button">ให้ผู้ตอบคนถัดไป</button></div>';
-  app.querySelector('button').onclick = function () { renderForm(); window.scrollTo(0, 0); };
-  window.scrollTo(0, 0);
-  app.querySelector('h1').focus({ preventScroll: true });
+  notice('บันทึกคำตอบเรียบร้อยแล้ว', 'ขอบคุณที่สละเวลาตอบแบบสอบถาม ความเห็นของท่านจะนำไปใช้พัฒนาการให้บริการต่อไป',
+    'ให้ผู้ตอบคนถัดไป', function () { renderForm(); window.scrollTo(0, 0); }, true);
 }
 
 function renderLinks() {
-  app.innerHTML = '<div class="noprint">' + heading() +
-    '<p class="intro">ลิงก์และ QR ของแต่ละกลุ่ม สั่งพิมพ์หน้านี้ได้ 1 กลุ่มต่อ 1 แผ่น</p></div>' +
-    DATA.groups.map(function (g) {
+  app.innerHTML = pageHead('ลิงก์และ QR แบบสอบถาม', 'ส่งลิงก์ให้ผู้ตอบ หรือพิมพ์เป็นโปสเตอร์ A4 กลุ่มละ 1 แผ่น')
+    .replace('</div></div>', '<button class="btn btn-primary print" type="button">พิมพ์โปสเตอร์ ' + icon('print') + '</button></div></div>') +
+    '<div class="wrap posters">' + DATA.groups.map(function (g) {
       var url = location.origin + '/?g=' + g.id;
-      return '<section class="poster g' + g.id + '"><p class="org">' + ORG + '</p><h1>แบบสำรวจ<span class="nb">ความพึงพอใจ</span>ของผู้รับบริการ</h1>' +
-        '<p class="who">สำหรับ' + esc(g.name) + '</p><div data-url="' + esc(url) + '"></div>' +
-        '<p>สแกนเพื่อตอบแบบสอบถาม</p><a href="' + esc(url) + '">' + esc(url) + '</a></section>';
-    }).join('');
+      return '<section class="poster"><header class="on-dark"><p class="eyebrow">' + ORG + '</p><h2>แบบสำรวจ<wbr><span class="nb">ความพึงพอใจ</span></h2></header>' +
+        '<div class="body"><p class="who">สำหรับ' + esc(g.name) + '</p><div data-url="' + esc(url) + '"></div>' +
+        '<p>สแกนเพื่อตอบแบบสอบถาม</p><a href="' + esc(url) + '">' + esc(url) + '</a></div></section>';
+    }).join('') + '</div>';
+  app.querySelector('.print').onclick = function () { window.print(); };
   var s = document.createElement('script');
   s.src = '/qrcode.js';
   s.onload = function () {
@@ -140,8 +157,7 @@ function renderLinks() {
 }
 
 function renderError(message) {
-  app.innerHTML = '<p class="org">' + ORG + '</p><div class="panel"><p>' + esc(message) + '</p><button type="button">โหลดใหม่</button></div>';
-  app.querySelector('button').onclick = function () { location.reload(); };
+  notice('เปิดแบบสอบถามไม่ได้', message, 'โหลดใหม่', function () { location.reload(); });
 }
 
 fetch('/api/survey')
