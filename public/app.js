@@ -71,7 +71,7 @@ function renderForm() {
     }).join('') : '') +
     '<h2 class="section">โปรดเลือกระดับความพึงพอใจที่ตรงกับความคิดเห็นของท่าน</h2>' +
     DATA.group.questions.map(function (q) {
-      var opts = LEVELS.map(function (l) { return option(q.no, l[0], l[1], ''); }).join('');
+      var opts = LEVELS.map(function (l) { return option(q.no, l[0], l[1], '', icon('face' + l[0], 'face')); }).join('');
       if (q.allowNa) opts += option(q.no, 'na', 'ไม่เกี่ยวข้องกับหน้าที่ของท่าน', 'na');
       return question(q.no, '<b>' + q.no + '.</b><span>' + esc(q.text) + '</span>', opts, '');
     }).join('') +
@@ -138,8 +138,8 @@ function question(no, legend, opts, cls) {
   return '<fieldset id="q' + no + '"><legend>' + legend + '</legend><div class="opts ' + cls + '">' + opts +
     '</div><p class="hint">กรุณาเลือกคำตอบข้อนี้</p></fieldset>';
 }
-function option(no, value, label, cls) {
-  return '<label class="' + cls + '"><input type="radio" name="a' + no + '" value="' + value + '"><span>' +
+function option(no, value, label, cls, face) {
+  return '<label class="' + cls + '"><input type="radio" name="a' + no + '" value="' + value + '">' + (face || '') + '<span>' +
     label.replace('ที่สุด', '<wbr>ที่สุด') + '</span></label>';
 }
 
