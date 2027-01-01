@@ -181,7 +181,7 @@ fieldset .note { padding-top:12px; }
 
 .tabs { display:flex; gap:8px; margin-top:24px; }
 .tabs button { min-height:44px; padding:8px 20px; border:1px solid rgb(255 255 255 / .4); border-radius:var(--r-md); background:transparent; font:500 1rem/1.3 var(--font-sans); color:#FFFFFF; cursor:pointer; }
-.tabs button:hover { background:rgb(255 255 255 / .1); }
+.tabs button:not([aria-current]):hover { background:rgb(255 255 255 / .1); }
 .tabs [aria-current] { background:#FFFFFF; border-color:#FFFFFF; color:var(--c-on-surface); }
 
 /* สรุปผล: สเกลสองขั้ว เขียวอมฟ้า = พอใจ แดง = ไม่พอใจ กลางเป็นเทา */
