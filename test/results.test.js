@@ -17,8 +17,10 @@ test('สรุปผลตามปี กลุ่ม ข้อ และข�
   await send(2, { ...all(4), 8: 'na' });
   await send(3, all(1), 2568);
 
+  db.rows('คำตอบ_กลุ่ม2')[1][1] = 'test-data-g2-0001';
   const r = await loadResults(db.api, survey);
   assert.deepEqual(r.years, [2569, 2568]);
+  assert.equal(r.testRows, 1);
   assert.deepEqual(r.total, { people: 3, mean: (50 + 20 + 36) / 29, level: 'มาก' });
   const [g1, g2, g3] = r.groups;
   assert.deepEqual(g1.questions[0].counts, [1, 0, 0, 1, 0]);

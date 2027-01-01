@@ -23,6 +23,7 @@ function renderResults() {
     '<div class="results column"><div class="filters"><label>ปีงบประมาณ<select id="result-year">' + r.years.map(function (y) {
       return '<option' + (y === r.year ? ' selected' : '') + '>' + y + '</option>';
     }).join('') + '</select></label><button class="btn btn-dark" type="button" id="refresh">โหลดข้อมูลล่าสุด</button></div><p class="error" role="alert"></p>' +
+    (r.testRows ? '<p class="warning"><b>มีข้อมูลทดสอบ ' + r.testRows + ' ชุดรวมอยู่ในผลนี้</b> ไม่ใช่คำตอบจริง ลบแถวที่รหัสคำตอบขึ้นต้นด้วย test-data- ใน Google Sheet ก่อนใช้ตัวเลข</p>' : '') +
     '<div class="tiles"><div class="tile"><span>ผู้ตอบทั้งหมด</span><b>' + r.total.people.toLocaleString('th-TH') + '</b><span class="note">คน จากทุกกลุ่ม</span></div>' +
     '<div class="tile"><span>ค่าเฉลี่ยรวม</span><b>' + fixed(r.total.mean) + (r.total.mean === null ? '' : ' <small>(' + percent(r.total.mean) + ')</small>') + '</b><span class="note">' + (r.total.level ? 'ระดับ' + r.total.level + ' ' : '') + 'เต็ม 5 คะแนน = 100%</span></div></div>' +
     '<div class="panel"><h3>ค่าเฉลี่ยแต่ละกลุ่ม (เต็ม 5)</h3>' + r.groups.map(function (g) {
