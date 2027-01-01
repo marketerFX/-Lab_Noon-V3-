@@ -1,0 +1,11 @@
+{
+  "name": "lab-satisfaction-survey",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1"
+  }
+}

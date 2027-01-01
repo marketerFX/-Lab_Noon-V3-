@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+.env*
+!.env.example
+# repo นี้เป็น public: กันไฟล์กุญแจ JSON หลุดขึ้นไป
+/*.json
+!/package.json
+!/package-lock.json
+!/vercel.json
